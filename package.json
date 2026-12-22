@@ -1,11 +1,12 @@
 {
   "name": "eventify",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Event booking REST API with Express 5, Prisma, Redis and BullMQ",
   "type": "module",
   "scripts": {
     "dev": "node --watch --env-file=.env src/server.ts",
+    "start": "node src/server.ts",
+    "worker": "node --env-file=.env src/worker.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
