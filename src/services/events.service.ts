@@ -1,4 +1,4 @@
-import { Prisma } from "../generated/prisma/client.ts";
+import { prisma } from "../infra/db.ts";
 import { HttpError } from "../errors/HttpError.ts";
 import { redis } from "../infra/redis.ts";
 import { eventRepository } from "../repositories/events.repository.ts";
@@ -107,16 +107,14 @@ export async function updateEvent(id: string, data: UpdateEventInput) {
 }
 
 export async function deleteEvent(id: string) {
-  try {
-    await eventRepository.remove(id);
-  } catch (err) {
-    // bookings still point at this event (foreign key) - that's the
-    // caller's problem to sort out, not a server error
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2003") {
-      throw HttpError.conflict("Event has bookings and can't be deleted");
-    }
-    throw err;
+  // bookings still point at this event (foreign key) - that's the caller's
+  // problem to sort out, not a server error. Checked up front because the
+  // error code Postgres raises for this differs between versions.
+  const bookings = await prisma.booking.count({ where: { eventId: id } });
+  if (bookings > 0) {
+    throw HttpError.conflict("Event has bookings and can't be deleted");
   }
+  await eventRepository.remove(id);
   await redis.del(`event:${id}`);
   await invalidateLists();
 }
