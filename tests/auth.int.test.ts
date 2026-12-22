@@ -38,13 +38,13 @@ describe("Auth: signup, login, refresh rotation", () => {
       .expect(201);
 
     // the refresh token lives in an httpOnly cookie, not the body
-    const originalCookie = signupRes.headers["set-cookie"];
+    const originalCookie = signupRes.get("Set-Cookie");
     expect(originalCookie).toBeDefined();
 
     // use the cookie to get a fresh access token - this should rotate it
     const refreshRes = await request(app)
       .post("/v1/auth/refresh")
-      .set("Cookie", originalCookie)
+      .set("Cookie", originalCookie!)
       .expect(200);
 
     expect(refreshRes.body.accessToken).toBeTypeOf("string");
@@ -54,7 +54,7 @@ describe("Auth: signup, login, refresh rotation", () => {
     // revoked token, which must be rejected
     await request(app)
       .post("/v1/auth/refresh")
-      .set("Cookie", originalCookie)
+      .set("Cookie", originalCookie!)
       .expect(401);
   });
 });

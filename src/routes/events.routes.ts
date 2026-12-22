@@ -10,7 +10,7 @@ import {
 } from "../schemas/events.schema.ts";
 import type { EventsQuery, CreateEventInput, UpdateEventInput } from "../schemas/events.schema.ts";
 import { eventRepository } from "../repositories/events.repository.ts";
-import { getEvent, listEvents, updateEvent } from "../services/events.service.ts";
+import { createEvent, deleteEvent, getEvent, listEvents, updateEvent } from "../services/events.service.ts";
 
 export const eventsRouter = Router();
 
@@ -40,7 +40,7 @@ eventsRouter.post(
   validate(createEventSchema),
   async (req, res) => {
     const body = req.body as CreateEventInput;
-    const event = await eventRepository.create(req.user!.sub, body);
+    const event = await createEvent(req.user!.sub, body);
     res.status(201).json(event);
   },
 );
@@ -76,7 +76,7 @@ eventsRouter.delete(
     if (req.user!.role !== "ADMIN" && existing.organizerId !== req.user!.sub) {
       throw HttpError.forbidden("You do not own this event");
     }
-    await eventRepository.remove(req.params.id as string);
+    await deleteEvent(req.params.id as string);
     res.status(204).send();
   },
 );

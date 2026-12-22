@@ -1,6 +1,6 @@
 import { prisma } from "../src/infra/db.ts";
 import { signAccessToken } from "../src/security/jwt.ts";
-import type { Role } from "../src/generated/prisma/index.ts";
+import type { Role } from "../src/generated/prisma/enums.ts";
 
 // wipes every table so each test starts from a clean db
 // order matters here because of foreign keys - children before parents
