@@ -10,6 +10,10 @@ import { openApiDocument } from "./openapi.ts";
 
 export const app = express();
 
+// Render puts a proxy in front of the app - without this, req.ip is the
+// proxy's address and every user would share one login rate-limit bucket
+app.set("trust proxy", 1);
+
 app.use(express.json());
 app.use(cookieParser());
 app.use(healthRouter);
