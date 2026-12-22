@@ -1,6 +1,8 @@
+import { Prisma } from "../generated/prisma/client.ts";
+import { HttpError } from "../errors/HttpError.ts";
 import { redis } from "../infra/redis.ts";
 import { eventRepository } from "../repositories/events.repository.ts";
-import type { EventsQuery, UpdateEventInput } from "../schemas/events.schema.ts";
+import type { CreateEventInput, EventsQuery, UpdateEventInput } from "../schemas/events.schema.ts";
 
 const DETAIL_TTL = 60;
 
@@ -53,9 +55,23 @@ export async function getEvent(id: string) {
   return event;
 }
 
+// every query param changes the result, so all of them go into the key -
+// otherwise ?venue=x could be served the unfiltered page from the cache
+function listCacheKey(version: string, params: EventsQuery) {
+  const parts = [
+    `page=${params.page}`,
+    `limit=${params.limit}`,
+    `venue=${params.venue ?? ""}`,
+    `from=${params.from?.toISOString() ?? ""}`,
+    `to=${params.to?.toISOString() ?? ""}`,
+    `sort=${params.sort ?? ""}`,
+  ];
+  return `events:list:${version}:${parts.join("&")}`;
+}
+
 export async function listEvents(params: EventsQuery) {
   const v = (await redis.get("events:list:v")) ?? "0";
-  const key = `events:list:${v}:${params.page}`;
+  const key = listCacheKey(v, params);
 
   const cached = await redis.get(key);
   if (cached) {
@@ -72,9 +88,35 @@ export async function listEvents(params: EventsQuery) {
   return result;
 }
 
+// bumping the version makes every cached list page stale at once
+async function invalidateLists() {
+  await redis.incr("events:list:v");
+}
+
+export async function createEvent(organizerId: string, data: CreateEventInput) {
+  const created = await eventRepository.create(organizerId, data);
+  await invalidateLists();
+  return created;
+}
+
 export async function updateEvent(id: string, data: UpdateEventInput) {
   const updated = await eventRepository.update(id, data);
   await redis.del(`event:${id}`);
-  await redis.incr("events:list:v");
+  await invalidateLists();
   return updated;
+}
+
+export async function deleteEvent(id: string) {
+  try {
+    await eventRepository.remove(id);
+  } catch (err) {
+    // bookings still point at this event (foreign key) - that's the
+    // caller's problem to sort out, not a server error
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2003") {
+      throw HttpError.conflict("Event has bookings and can't be deleted");
+    }
+    throw err;
+  }
+  await redis.del(`event:${id}`);
+  await invalidateLists();
 }
