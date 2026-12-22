@@ -12,8 +12,16 @@ if (!connectionString) {
 const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
-// Every seeded account shares this password, for easy local testing.
-const SEED_PASSWORD = "seed-password-12345";
+// Every seeded account shares one password, read from SEED_PASSWORD so it
+// never lives in the repo. Pick a different one for each database you seed.
+function readSeedPassword(): string {
+  const value = process.env.SEED_PASSWORD;
+  if (!value || value.length < 12) {
+    throw new Error("SEED_PASSWORD must be set (12+ characters) before seeding");
+  }
+  return value;
+}
+const SEED_PASSWORD = readSeedPassword();
 
 async function main() {
   const passwordHash = await hashPassword(SEED_PASSWORD);
@@ -96,7 +104,7 @@ async function main() {
   }
 
   console.log("Seed complete.");
-  console.log("Shared password for all seeded accounts:", SEED_PASSWORD);
+  console.log("All seeded accounts use the password from SEED_PASSWORD.");
   console.log("Organizer 1 (owns all events):", organizer.email);
   console.log("Organizer 2 (owns nothing — for BOLA test):", organizer2.email);
   console.log("Admin:", admin.email);
