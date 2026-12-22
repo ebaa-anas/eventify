@@ -1,18 +1,43 @@
 {
   "name": "eventify",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Event booking REST API with Express 5, Prisma, Redis and BullMQ",
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/server.ts",
-    "typecheck": "tsc --noEmit"
+    "dev": "node --watch --env-file=.env src/server.ts",
+    "start": "node src/server.ts",
+    "worker": "node --env-file=.env src/worker.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.2.0",
-    "typescript": "^7.0.2"
+    "@types/nodemailer": "^8.0.1",
+    "@types/supertest": "^7.2.1",
+    "prisma": "^7.9.1",
+    "supertest": "^7.2.2",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.11"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.9.1",
+    "@prisma/client": "^7.9.1",
+    "argon2": "^0.45.1",
+    "bullmq": "^6.2.0",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^9.0.5",
+    "pg": "^8.23.0",
+    "redis": "^6.2.1",
+    "zod": "^4.4.3",
+    "zod-openapi": "^6.0.1"
   }
 }
